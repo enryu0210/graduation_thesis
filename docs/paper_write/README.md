@@ -1,8 +1,7 @@
 # 논문 초안 (정보보호학회논문지 투고)
 
-> 📌 **투고까지 남은 작업과 순서는 `SUBMISSION_ROADMAP.md`** 를 따른다(2026-11-04).
-> 📌 **11-08 개편본 기준 투고 가능성 검토는 `submission_review_2026-11-10.md`** — 심사 지적 예상 🔴 6개.
-> 📌 **기여 방향(2026-11-22)은 `CONTRIBUTION_DIRECTIONS_2026-11-22.md`** — SR-BH 라벨 특이점(E17)으로 11-17 주 기여 A 하향, 방향 1~4 정리(미결정).
+> ⚠️ **2026-12-15 이후 축은 라벨 특이점·품질이다.** 아래 `SUBMISSION_ROADMAP.md`·`RESULTS_FOR_WRITING.md`·`draft_kiisc_submission.md`·확인 목록은 그 이전(캐스케이드 축) 기준이다 — 새 축으로 다시 쓰기 전에는 수치 출처로만 읽는다.
+> 📌 **기여 방향(2026-11-22)은 `CONTRIBUTION_DIRECTIONS_2026-11-22.md`** — SR-BH 라벨 특이점(E17)으로 11-17 주 기여 A(문서는 12-15 삭제, `docs/DELETED_DOCS.md`) 하향, 방향 1~4 정리 → 12-15 방향 1 채택.
 > 📌 **기여 결정(2026-12-15)**: 캐스케이드는 주 기여에서 제외, 라벨 특이점·품질 채택(docs/14 §8.47). 추가 실험 후보는 `EXPERIMENT_OPTIONS_2026-12-15.md`.
 > 📌 **라벨 오류 논문 작성 관행 조사(2026-12-15)는 `label_error_literature_2026-12-15/REPORT.md`** — 5단계 서사·CRS 932 경로 미검사(원인)·SC-SecMHAD·WAMM 선행 작업(신규성 리스크)·절 구성안. 근거 노트는 `notes/`.
 
