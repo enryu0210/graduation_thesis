@@ -278,6 +278,23 @@
   - E17-2 만 유지 → DistilBERT 단독의 성질로만 쓰고 캐스케이드 기여로 옮기지 않는다.
 - **하지 않는 것**: 보정 행 제거(drop) 판본, 이미지 모델, seed 44·45, 정규식 변형 비교.
 
+## X2. Confident Learning 은 경로 명령 라벨 특이점을 찾는가 (cvprobs 재사용 + CPU 선형 대조 · 2026-12-21 추가, 결과 보기 전 고정)
+
+- **배경**: `docs/paper_write/EXPERIMENT_OPTIONS_2026-12-15.md` X2, `docs/14` §8.45. 가설 = 주입 위치로 일관되게 붙은 체계적 라벨은 모델이 확신을 갖고 외우므로, 확신도 기반 탐지기에는 잘 보이지 않는다.
+- **데이터**: 원 라벨 sealed 풀(train+val), 5-fold out-of-fold(fold-test) 확률. 판정 모델 = char-CNN seed 42(`cvprobs_srbh_4class_charcnn_raw_sealed.npz`). 병기 = char-CNN s43, DistilBERT s42·s43, TF-IDF+LR(`linear_stage1` 의 `tfidflr`).
+- **탐지기**: Confident Learning(Northcutt 외 2021, numpy 직접 구현 — 새 의존성 없음). 클래스별 임계값 = 그 라벨 행의 자기 확률 평균, confident joint → 행 합을 라벨 수에 맞춰 보정 → **prune_by_noise_rate**(라벨 i 에서 클래스 j 로 n·Q[i][j] 행을 여백 p_j − p_i 큰 순서로 표시; cleanlab `find_label_issues` 기본값)를 **주 방법**으로 한다. 부 방법 = confident joint 비대각 칸(`cj_offdiag`), 단순 argmax ≠ 라벨(`argmax`).
+- **표적 집합**:
+  - P = 풀에서 `srbh_track.path_cmdi_mask` 가 True 인 행(경로 셸 명령, 라벨 SQLi·Normal, SQL 흔적 없음). **재현율 recall_P** = P 중 표시된 비율. 표시된 P 중 CL 제안 라벨이 CmdI 인 비율도 낸다.
+  - 기준 = P 밖 행의 표시율(무작위로 찍었을 때의 재현율과 같다).
+  - 꼬리 감사(`docs/audit/srbh_tail_label_audit.csv`, LLM 1인): judgment wrong·doubtful 행의 표시율 vs correct 행의 표시율(P 행 제외판 병기). 서술만, 판정 밖.
+- **무작위 뒤집기 대조(TF-IDF+LR, CPU)**: P 밖 행에서 |P| 개를 균등 무작위로 골라(seed 42) 각각 다른 세 클래스 중 하나로 균등 무작위 변경 → 같은 fold(원 라벨 층화 StratifiedKFold seed 42)로 TF-IDF+LR 5-fold 재적합 → 같은 실행에서 recall_R(뒤집은 행)과 recall_P 를 함께 잰다. 원 라벨 TF-IDF+LR 실행의 recall_P 도 병기.
+- **판정(char-CNN s42 주 방법 기준)**:
+  - **"CL 은 이 특이점을 놓친다"(가설 지지)**: recall_P < 0.5 **그리고** 대조 실행에서 recall_R ≥ 0.5 **그리고** recall_R − recall_P ≥ 0.30.
+  - **"CL 이 찾는다"(가설 기각)**: recall_P ≥ 0.8 → "이 데이터셋에 자동 정제를 먼저 돌려야 한다"는 실무 권고로 쓴다.
+  - 그 밖 → "부분 탐지"로 수치만 기술. 대조의 recall_R < 0.5 이면 "CL 이 이 데이터에서 무작위 오류도 못 찾음 → 판정 불가".
+  - 병기 모델(s43·DistilBERT)은 방향 일치 여부만 적는다(판정을 뒤집는 데 쓰지 않음).
+- **하지 않는 것**: CL 임계값·방법을 결과 본 뒤 바꾸기(바꾸면 사후 탐색으로 기록), 보정 라벨(`_rlp`) cvprobs 사용, GPU 재학습 대조.
+
 ## 기술(판정 없음, 2026-10-31 추가)
 
 - **fold 4 진단(A2)**: seed 42 DL-A B0 운영점에서 fold 4 의 넘김이 큰 이유를 클래스·층(실사용자/스캐너)·val τ 위치로 분해한다. 실사용자 층 fold 당 약 110건이라 Wilson 구간을 병기한다.
