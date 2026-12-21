@@ -3,6 +3,8 @@
 > ⚠️ **2026-12-15 이후 축은 라벨 특이점·품질이다.** 아래 `SUBMISSION_ROADMAP.md`·`RESULTS_FOR_WRITING.md`·`draft_kiisc_submission.md`·확인 목록은 그 이전(캐스케이드 축) 기준이다 — 새 축으로 다시 쓰기 전에는 수치 출처로만 읽는다.
 > 📌 **기여 방향(2026-11-22)은 `CONTRIBUTION_DIRECTIONS_2026-11-22.md`** — SR-BH 라벨 특이점(E17)으로 11-17 주 기여 A(문서는 12-15 삭제, `docs/DELETED_DOCS.md`) 하향, 방향 1~4 정리 → 12-15 방향 1 채택.
 > 📌 **기여 결정(2026-12-15)**: 캐스케이드는 주 기여에서 제외, 라벨 특이점·품질 채택(docs/14 §8.47). 추가 실험 후보는 `EXPERIMENT_OPTIONS_2026-12-15.md`.
+> 📌 **새 실험 방안(2026-11-27)은 `DATASET_CONTRIBUTION_EXPERIMENTS_2026-11-27.md`** — 캐스케이드 기여 축소에 따라 데이터셋 기여 기반 방안 ①~⑤, 원본 라벨 사전 점검 결과(미결정, 12-15 결정 이전 문서).
+> 📌 **X2 결과(2026-12-21)는 `X2_CONFIDENT_LEARNING_2026-12-21.md`** — Confident Learning 이 경로 명령 행을 0.18% 만 표시(무작위 뒤집기 대조 71.7%) → "CL 은 이 특이점을 놓친다"(가설 지지, docs/14 §8.48).
 > 📌 **라벨 오류 논문 작성 관행 조사(2026-12-15)는 `label_error_literature_2026-12-15/REPORT.md`** — 5단계 서사·CRS 932 경로 미검사(원인)·SC-SecMHAD·WAMM 선행 작업(신규성 리스크)·절 구성안. 근거 노트는 `notes/`.
 
 - `draft_kiisc_submission.md` — 초안 원본(2026-10-31 딥러닝 캐스케이드 집중판, RGB 이미지 실험 제거 및 `char-CNN`·`DistilBERT` 캐스케이드 중심으로 개고, 표 3개·참고문헌 21개). 양식은 `#(투고양식)submission_form_2026.hwp`(심사용, 저자·소속 없음)의 순서·번호·캡션 규칙을 따른다.
