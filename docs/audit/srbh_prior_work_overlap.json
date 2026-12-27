@@ -1,0 +1,18 @@
+{
+  "ours": 26354,
+  "xwad_changed_total": 126003,
+  "xwad_changed_ours": 8711,
+  "scsecmhad_final_total": 195883,
+  "scsecmhad_final_ours_by_label": {
+    "SQL Injection": 4065,
+    "Normal": 1591
+  },
+  "scsecmhad_final_ours_by_partition": {
+    "Normal/test": 244,
+    "Normal/train": 1141,
+    "Normal/val": 206,
+    "SQL Injection/test": 619,
+    "SQL Injection/train": 2913,
+    "SQL Injection/val": 533
+  }
+}
