@@ -27,3 +27,16 @@ def test_form_round_trip_and_scoring(tmp_path):
     assert out["precision"]["point"] == 0.9
     assert out["recall_candidates"]["point"] == pytest.approx(900 / 950)               # 1000*0.9, 500*0.1
     assert H.accuracy(key, votes, True)["recall_candidates"]["point"] == pytest.approx(900 / 1000)
+
+
+def test_llm_votes_reject_duplicates_and_blanks(tmp_path, monkeypatch):
+    monkeypatch.setattr(H, "FORM_DIR", tmp_path)
+    path = tmp_path / "llm_votes_A.csv"
+    path.write_text("item_id,verdict,evidence\n2,n,plain\n1,Y,\"cat, x\"\n", encoding="utf-8")
+    assert H.read_llm_votes("A", {1, 2}).to_dict() == {1: "Y", 2: "N"}
+    path.write_text("item_id,verdict,evidence\n1,Y,\n1,N,\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="두 번"):
+        H.read_llm_votes("A", {1})
+    path.write_text("item_id,verdict,evidence\n1,,\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="비었거나"):
+        H.read_llm_votes("A", {1})

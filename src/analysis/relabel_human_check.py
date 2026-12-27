@@ -4,6 +4,7 @@
   표본·양식: python src/analysis/relabel_human_check.py --sample
   1차 채점 : python src/analysis/relabel_human_check.py --score        (κ 와 합의할 항목 목록 xlsx)
   최종 채점: python src/analysis/relabel_human_check.py --score --consensus   (정밀도·재현율)
+LLM 판정(§X6 변경)은 사람 양식을 건드리지 않고 llm_votes_{A,B,C}.csv 를 읽는다: --score --llm [--consensus]
 """
 from __future__ import annotations
 
@@ -30,6 +31,7 @@ FORM_DIR = PROJECT_ROOT / "docs/audit/x6_relabel_check"
 KEY_CSV = FORM_DIR / "answer_key_DO_NOT_OPEN.csv"
 CONSENSUS_XLSX = FORM_DIR / "consensus.xlsx"
 RESULT_JSON = PROJECT_ROOT / "experiments/results/relabel_human_check.json"
+LLM_RESULT_JSON = RESULT_JSON.with_name("relabel_llm_check.json")
 SAMPLE_SIZES = {"A": 200, "B1": 100, "B2": 100}
 SEED = 42
 VERDICTS = ("Y", "N", "U")
@@ -83,7 +85,19 @@ def write_form(path: Path, items: pd.DataFrame) -> None:
 def read_form(path: Path, expected_ids: set[int]) -> pd.Series:
     """빈칸이나 오타가 조용히 빠지면 κ 가 부풀 수 있으므로 하나라도 있으면 멈춘다."""
     rows = list(load_workbook(path, read_only=True).active.iter_rows(min_row=2, max_col=4, values_only=True))
-    votes = pd.Series({int(r[0]): str(r[3] or "").strip().upper() for r in rows if r[0] is not None}, dtype=object)
+    return check_votes(path, [(r[0], r[3]) for r in rows if r[0] is not None], expected_ids)
+
+
+def read_llm_votes(rater: str, expected_ids: set[int]) -> pd.Series:
+    path = FORM_DIR / f"llm_votes_{rater}.csv"
+    table = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if table["item_id"].duplicated().any():
+        raise ValueError(f"{path.name}: 같은 번호가 두 번 있습니다.")
+    return check_votes(path, list(zip(table["item_id"], table["verdict"])), expected_ids)
+
+
+def check_votes(path: Path, pairs: list[tuple], expected_ids: set[int]) -> pd.Series:
+    votes = pd.Series({int(i): str(v or "").strip().upper() for i, v in pairs}, dtype=object)
     if set(votes.index) != expected_ids:
         raise ValueError(f"{path.name}: 항목 번호가 정답 키와 다릅니다.")
     invalid = votes[~votes.isin(VERDICTS)]
@@ -137,20 +151,26 @@ def sample() -> None:
     print(picked.groupby(["stratum", "population"]).size())
 
 
-def score(with_consensus: bool) -> None:
+def score(with_consensus: bool, llm: bool = False) -> None:
     key = pd.read_csv(KEY_CSV).set_index("item_id").sort_index()
     ids = set(key.index)
-    a, b = read_form(form_path("A"), ids), read_form(form_path("B"), ids)
+    a, b = ((read_llm_votes(r, ids) if llm else read_form(form_path(r), ids)) for r in "AB")
     result = {"agreement": agreement(key, a, b)}
     open_ids = [i for i in key.index if a[i] != b[i] or a[i] == "U"]
     if with_consensus:
         final = a.copy()
         if open_ids:
-            final.update(read_form(CONSENSUS_XLSX, set(open_ids)))
-        result |= {"main": accuracy(key, final), "unsure_against_rule": accuracy(key, final, True)}
+            final.update(read_llm_votes("C", set(open_ids)) if llm else read_form(CONSENSUS_XLSX, set(open_ids)))
+        disputed = a.copy()
+        disputed[open_ids] = "U"
+        result |= {"main": accuracy(key, final), "unsure_against_rule": accuracy(key, final, True),
+                   "disputed_against_rule": accuracy(key, disputed, True)}
         main_ = result["main"]
-        result["validated"] = bool(main_["precision"]["lo"] >= 0.95 and (main_["recall_candidates"]["point"] or 0) >= 0.90
+        # 사람 검증과 같은 말로 인용되지 않게 LLM 판정은 키 이름부터 다르게 남긴다.
+        result["llm_criteria_met" if llm else "validated"] = bool(main_["precision"]["lo"] >= 0.95 and (main_["recall_candidates"]["point"] or 0) >= 0.90
                                    and result["agreement"]["all"]["kappa"] >= 0.80)
+    elif llm:
+        print("판정자 C 가 볼 번호:", open_ids)
     elif open_ids and not CONSENSUS_XLSX.exists():
         # 합의 양식에는 층·원 라벨을 싣지 않는다. 합의도 눈가림 상태에서 한다.
         source = {r[0]: r for r in load_workbook(form_path("A"), read_only=True).active.iter_rows(min_row=2, values_only=True)}
@@ -163,8 +183,9 @@ def score(with_consensus: bool) -> None:
                     cell.data_type, cell.quotePrefix = "s", True
         book.save(CONSENSUS_XLSX)
         print(f"합의가 필요한 {len(open_ids)}건: {CONSENSUS_XLSX.relative_to(PROJECT_ROOT)}")
-    RESULT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    RESULT_JSON.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    out = LLM_RESULT_JSON if llm else RESULT_JSON
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
@@ -174,5 +195,6 @@ if __name__ == "__main__":
     mode.add_argument("--sample", action="store_true")
     mode.add_argument("--score", action="store_true")
     parser.add_argument("--consensus", action="store_true", help="합의 판정까지 반영해 정밀도·재현율을 낸다")
+    parser.add_argument("--llm", action="store_true", help="사람 양식 대신 LLM 판정 CSV 를 채점한다")
     args = parser.parse_args()
-    sample() if args.sample else score(args.consensus)
+    sample() if args.sample else score(args.consensus, args.llm)
