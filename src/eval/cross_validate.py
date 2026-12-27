@@ -30,6 +30,7 @@ import argparse
 import collections
 import hashlib
 import json
+import pickle
 import re
 import sys
 import time
@@ -89,6 +90,22 @@ def save_fold_probabilities(path: Path, classes, y, fold_probabilities) -> None:
             arrays[f"{split}_probs_{k}"] = probabilities
     path.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(path, **arrays)
+
+
+def load_partial_fold(path: Path, key: dict) -> dict | None:
+    """중단된 실행이 남긴 fold 결과를 돌려준다. 설정·라벨이 하나라도 다르면 섞지 않고 다시 학습한다."""
+    if not path.exists():
+        return None
+    saved = pickle.loads(path.read_bytes())   # 이 스크립트가 로컬에 쓴 파일만 읽는다
+    return saved if saved["key"] == key else None
+
+
+def save_partial_fold(path: Path, key: dict, result: dict, probabilities: dict | None) -> None:
+    """fold 하나가 끝날 때마다 남긴다 — PC 를 꺼도 잃는 것은 학습 중이던 fold 하나뿐이다."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_bytes(pickle.dumps({"key": key, "result": result, "probabilities": probabilities}))
+    tmp.replace(path)   # 쓰는 도중 꺼져도 반쪽 파일이 완료된 fold 로 읽히지 않게 한다
 
 
 def embeddings_tag(tag, enabled, train=False):
@@ -687,7 +704,19 @@ def main() -> None:
     import train as T
     fold_results = []
     fold_probabilities = [] if args.save_probs else None
+    # fold 마다 시드를 새로 고정하므로 fold 단위로 끊었다 이어도 절차가 같다.
+    # 표현 저장 실행은 fold 결과가 수 GB 라, TF-IDF 는 금방 끝나서 제외한다.
+    partial_dir = None if (is_tfidf or args.save_embeddings) else CHECKPOINT_DIR / "cv_partial" / tag
+    partial_key = {"labels": fp, **{name: str(value) for name, value in vars(args).items()}}
     for k, (trval_idx, te_idx) in enumerate(folds, start=1):
+        partial_path = partial_dir / f"fold{k}.pkl" if partial_dir else None
+        done = load_partial_fold(partial_path, partial_key) if partial_path else None
+        if done is not None:
+            print(f"\n--- fold {k}/{args.folds} 이어하기: 저장된 결과 사용 ---")
+            fold_results.append(done["result"])
+            if fold_probabilities is not None:
+                fold_probabilities.append(done["probabilities"])
+            continue
         # 시드는 fold 마다 다르게(재현 가능하게) 줘서 초기값 우연을 분산시킨다.
         T.set_seed(args.seed + k)
         t0 = time.perf_counter()
@@ -713,6 +742,9 @@ def main() -> None:
         res["fold"] = k
         res["elapsed_sec"] = round(time.perf_counter() - t0, 1)
         fold_results.append(res)
+        if partial_path:
+            save_partial_fold(partial_path, partial_key, res,
+                              fold_probabilities[-1] if fold_probabilities else None)
         print(f"  fold {k}: " + M.format_summary(args.model, res))
 
     # 3) fold 간 요약(평균±표준편차) — 유의성 판정은 cv_compare.py 담당
@@ -782,7 +814,6 @@ def main() -> None:
         payload["input_conflicts"] = input_conflicts
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     out = RESULTS_DIR / f"cv_{tag}.json"
-    out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     if args.save_probs:
         save_fold_probabilities(RESULTS_DIR / f"cvprobs_{tag}.npz", classes, y,
                                 fold_probabilities)
@@ -797,6 +828,13 @@ def main() -> None:
     if args.save_train_embeddings:
         save_fold_embeddings(RESULTS_DIR / f"cvembtr_{tag}.npz", classes, y, fold_probabilities,
                              splits=("train",))
+
+    # JSON 은 "이 실행이 끝났다"는 표시로 쓰이므로 확률 파일까지 다 쓴 뒤 마지막에 남긴다.
+    out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    if partial_dir:
+        # 남겨 두면 나중의 재실행이 새 학습 대신 이 값을 읽는다.
+        for path in partial_dir.glob("fold*.pkl"):
+            path.unlink()
 
     print(f"\n=== {tag} 완료 → {out.name} ===")
     for key, s in summary.items():

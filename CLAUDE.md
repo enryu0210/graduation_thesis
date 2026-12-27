@@ -77,6 +77,7 @@
   - **설계 선택용 CV 는 `--exclude-test`**(tag `_sealed`). 기본 동작은 test 까지 합치므로 선택에 쓰면 본 측정이 누수된다.
   - `srbh_4class --fields F1|F2|F3|F3M|F4|UC`(tag `_fF3` 등, F2 는 접미사 없음). ⚠️ 이 CV 는 `srbh_normal_strata.py` 산출 층 CSV 가 없으면 학습 전에 멈춘다(새 기기에서 먼저 실행).
   - `--save-probs` 는 fold 별 val·test softmax 를 풀 절대 인덱스와 함께 `cvprobs_{tag}.npz` 로 남긴다(X2·X7 의 입력). `charcnn_ee` 는 보조 헤드 확률을 `_aux.npz` 로 따로.
+  - 중단된 torch CV 는 **같은 명령을 다시 실행하면 끝난 fold 다음부터 이어진다**(조각: `experiments/checkpoints/cv_partial/{tag}/`, 완료되면 자동 삭제, 설정·라벨이 다르면 무시). ⚠️ 학습 코드를 고쳤으면 조각을 먼저 지울 것 — 코드 변경은 감지하지 못한다.
   - ⚠️ `cv_compare.py` 의 t 검정은 **보정 없는 대응 t** → 사전 판정에는 `gate_confirm.corrected_t`(Nadeau–Bengio) + Holm. Holm 은 패턴에 걸린 전 쌍에 보정하므로 사전 고정 쌍만으로 재계산. 라벨 지문이 다른 결과가 섞이면 멈춘다 → `--pattern` 으로 거르고 `--fig-name` 으로 추적 그림 덮어쓰기를 피할 것.
   - ⚠️ 단일 split 은 실행 간 ±0.11pp 흔들림(cuDNN 비결정성) → 우열 주장은 반드시 CV 로. RGB CNN 은 seed 만 바꿔도 표준편차 1.15%p.
 - ⚠️ SR-BH 필드 조합은 `srbh_track.FIELD_COMBINATIONS`·`measure_srbh_fields.COMBINATIONS` **2곳**(`tests/test_srbh_track.py` 가 일치 검사).
