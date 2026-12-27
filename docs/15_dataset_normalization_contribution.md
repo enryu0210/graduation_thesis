@@ -20,7 +20,7 @@ SR-BH 2020 은 실제로 인터넷에 노출된 WordPress 서버에서 모은 �
 | C-c | **경로 명령 삽입 라벨 특이점**의 발견·원인·보정 | 경로 셸 명령의 CmdI 라벨 0행, 보정 26,354행(SQLi 17,643·Normal 8,711) | §5 |
 | C-d | 정상화가 드러낸 **평가 해석의 한계**를 층으로 보고 | 트랙 Normal 중 실사용자 단독 645(1.0%), 실사용자 층 FPR 이 스캐너 층의 약 8배 | §6 |
 
-C-c 가 12-15 결정의 주 기여(라벨 특이점)이고, C-a·C-b·C-d 는 그 발견이 나올 수 있었던 바탕이자 독립적으로 재사용할 수 있는 정제 절차다. 선행 정제 작업(WAMM, SC-SecMHAD)이 이미 있으므로 "최초"라고 쓰지 않는다. 차별점은 §8 에 정리했다.
+C-c 가 12-15 결정의 주 기여(라벨 특이점)이고, C-a·C-b·C-d 는 그 발견이 나올 수 있었던 바탕이자 독립적으로 재사용할 수 있는 정제 절차다. 선행 정제 작업(WAMM, SC-SecMHAD, X-WAD)이 이미 있으므로 "최초"라고 쓰지 않는다. 차별점은 §8 에 정리했다.
 
 ---
 
@@ -153,7 +153,7 @@ SR-BH 라벨의 출발점인 CRS 3.3.0 의 명령 주입 규칙 파일(`REQUEST-
 
 재생 실험(X1, 2026-12-27)으로 이 해석을 확인했다. ModSecurity 2.9.2 와 CRS 3.3.0 에 SR-BH 요청을 다시 보냈더니, 경로의 셸 명령 3,000건은 명령 주입 규칙에 한 건도 걸리지 않았고 쿼리에서는 95.9%, 바디에서는 99.1% 가 걸렸다. 경로 문자열을 그대로 쿼리 인자로 옮기면 90.3% 가 걸린다. 스크립트 태그는 원인이 달라 보인다. 규칙(941110)은 경로를 보지만, 경로에 `%2F` 가 있으면 Apache 기본 설정이 요청을 먼저 거부해 규칙이 돌지 않는다는 설명과 맞는다. (출처: `docs/14` §8.51, `docs/paper_write/X1_CRS_REPLAY_2026-12-27.md`)
 
-⚠️ 원인의 절반은 여전히 열려 있다. CmdI 대신 SQLi 라벨이 붙은 이유는 CRS 의 SQLi 규칙으로 재현되지 않았고, 패러노이아 레벨을 4 까지 올려도 같았다. 경로에 든 진짜 SQL 도 원본은 94.9% 가 SQLi 인데 재생은 레벨 1 에서 0% 였다. 기본 규칙 이후의 과정이 경로의 SQLi 를 채우면서 CmdI 는 채우지 않은 것으로 보이지만, 그 과정이 무엇인지는 확인하지 못했다. 따라서 "규칙이 경로를 보지 않아 CmdI 가 빠졌다"까지만 쓰고 "SQLi 규칙이 잘못 잡았다"고 쓰지 않는다. (출처: 같은 문서)
+⚠️ 원인의 절반은 여전히 열려 있다. CmdI 대신 SQLi 라벨이 붙은 이유는 CRS 의 SQLi 규칙으로 재현되지 않았고, 패러노이아 레벨을 4 까지 올려도 같았다. 경로에 든 진짜 SQL 도 원본은 94.9% 가 SQLi 인데 재생은 레벨 1 에서 0% 였다. 기본 규칙 이후의 과정이 경로의 SQLi 를 채우면서 CmdI 는 채우지 않은 것으로 보이지만, 그 과정이 무엇인지는 확인하지 못했다. 원 논문은 저자 한 명이 ModSecurity 태깅을 수동·반자동으로 교정했다고만 적고, 교정 기준·건수와 패러노이아 레벨은 밝히지 않았다 〔원문 발췌〕. 따라서 "규칙이 경로를 보지 않아 CmdI 가 빠졌다"까지만 쓰고 "SQLi 규칙이 잘못 잡았다"고 쓰지 않는다. (출처: 같은 문서)
 
 이 발견은 라벨링 로직이 무엇을 관측하는지가 곧 결함의 원인이 되는 사례다. CICIDS2017 을 재라벨한 Engelen 외(2021)가 "라벨러가 흐름 내용을 보지 않았다"를 원인으로 제시한 것과 같은 유형의 논증이다 〔원문 확인〕. (출처: 문헌 보고서 "게재된 라벨 감사 논문은 다섯 단계 서사를 공유한다" 절)
 
@@ -223,7 +223,7 @@ char-CNN(F2, 5-fold 합산)의 FPR 은 실사용자 층에서 2.73% [1.66, 4.45]
 | ✅ 써도 됨 | "사전 고정 시그니처 감사로 Normal 525,195행 중 30,280행(5.77%)이 공격으로 확인됐다(표본 37건 수동 확인)." |
 | ✅ 써도 됨 | "셸 명령과 스크립트 태그는 바디에서 99% 이상 해당 라벨을 받았지만 URL 경로에서는 각각 0%와 6.3%만 받았다."(X0) |
 | ⚠️ 단서 필요 | "보정한 표본 200건이 모두 명령 삽입으로 판정됐다"(X6) — LLM 판정이고 같은 계열 모델임을 병기 |
-| ⚠️ 단서 필요 | "SQLi 로 라벨된 이유" — 패러노이아 레벨 미확인이라 가설로만 |
+| ⚠️ 단서 필요 | "SQLi 로 라벨된 이유" — CRS 재생으로 재현되지 않고 원 논문에도 설명이 없어 가설로만 |
 | ⚠️ 단서 필요 | "결론이 바뀌었다" — fold 배정이 달라 짝 비교 아님 |
 | ⚠️ 단서 필요 | 확신 오답 70.9% 라벨 불일치 — LLM 1인 판정, "가능성" 수준 |
 | ❌ 금지 | "최초로 발견" → "검색 범위(2026-12)에서 보고를 찾지 못함" |
@@ -242,14 +242,18 @@ SR-BH 의 라벨이 깨끗하지 않다는 사실은 이미 알려져 있다. �
 
 | 작업 | 접근 | 다룬 범위 | 우리와의 차이 |
 |---|---|---|---|
-| WAMM (Osama 외, arXiv:2512.23610) 〔2차〕 | LLM 재판정 + 전문가 확인 | Normal 48,522건을 악성으로 재판정 | 행 단위 재판정이고 주입 위치나 원인을 다루지 않음 |
-| SC-SecMHAD 전처리 〔2차: README〕 | 이중 디코딩 후 공격 서명 필터 | Normal 30,129건 제거(그중 OS 명령 주입 22,746건) | Normal 쪽만 다루며 SQLi 로 라벨된 공격 행은 범위 밖 |
+| WAMM (Osama 외, arXiv:2512.23610) 〔원문 확인〕 | 정규식 + LLM 재판정 + 전문가 표본 확인 | Normal 48,522건을 악성으로 판정, 오라벨이 Normal 안에만 있다고 보고 | SQLi·CmdI 행은 원본 수 그대로 두고, 주입 위치나 원인을 다루지 않음 |
+| SC-SecMHAD 전처리 〔원문 확인: 코드·분할 목록, 논문 미열람〕 | 이중 디코딩 후 공격 서명 필터 | 고유 Normal 30,129건 제거(OS 명령 22,746건, 전부 경로에 위치) | 우리 Normal 8,711행 중 6,877행을 잡지만 SQLi 행은 대상이 아님. 최종 데이터에 우리 SQLi 쪽 4,065행이 SQLi 라벨로 남음 |
+| X-WAD (Bitussi 외, arXiv:2608.27172) 〔원문 확인: 본문·코드·행 목록〕 | 설명 기법으로 찾은 문자열 패턴 검색 | 정상 → 이상 126,003행 | **우리 Normal 8,711행을 전부 포함**, SQLi 17,643행은 0. 이진 라벨만 고침 |
+| Cujbă 외 (*Applied Sciences* 16(11):5220) 〔원문 발췌〕 | 서명과 맞지 않는 라벨을 평가에서 제외 | SQLi 라벨의 약 22~27% 에 SQL 문법이 없다고 보고 | **공격 라벨의 오류를 먼저 지적함.** 다만 경로와 쿼리를 나누지 않고, 명령 삽입 행 수·CRS 원인·모델 비교 영향이 없음 |
 | COMIDDS 리뷰 〔제3자 리뷰〕 | 데이터셋 문서 검토 | 248 헤더, 응답 필드 누설, 검증 문서 부실 지적 | 라벨 오류를 정량화하지 않음 |
 | **본 연구** | 사전 고정 시그니처 감사 + 위치 기준 라벨 감사 + 규칙 파일 분석 | Normal 30,280행 제거, 경로 명령 26,354행 보정 | 아래 네 가지 |
 
-본 연구가 다르다고 말할 수 있는 지점은 네 가지다. 첫째, 오류를 "주입 위치"라는 축으로 묶어 경로와 인자의 라벨이 체계적으로 갈린다는 것을 보였다. 둘째, 영향받은 행의 다수(17,643행)가 Normal 이 아니라 SQLi 로 라벨된 공격 행이라서, Normal 만 걸러내는 기존 필터로는 잡히지 않는다. 셋째, 라벨러인 CRS 규칙의 검사 대상에서 원인을 찾았다. 넷째, 이 특이점이 모델 비교 결론을 만들어냈음을 보였다.
+본 연구가 다르다고 말할 수 있는 지점은 네 가지다. 첫째, 오류를 "주입 위치"라는 축으로 묶어 경로와 인자의 라벨이 체계적으로 갈린다는 것을 보였다. 둘째, 영향받은 행의 다수(17,643행)가 SQLi 로 라벨된 명령 삽입이라서, Normal 만 고치는 X-WAD·SC-SecMHAD 로는 남는다. 셋째, 라벨러인 CRS 규칙의 검사 대상에서 원인을 찾고 재생으로 확인했다. 넷째, 이 특이점이 모델 비교 결론을 만들어냈음을 보였다.
 
-⚠️ 우리 Normal 8,711행과 SC-SecMHAD 의 22,746건은 상당 부분 겹칠 가능성이 높다. 정의와 중복 제거 기준이 달라 지금은 직접 비교할 수 없다. 공개된 SC-SecMHAD 필터를 우리 행에 돌려 겹침을 재는 것이 가장 값싼 대응이다(§9, 미실시). 또한 서로 다른 연구가 서로 다른 일부 라벨만 고치면 벤치마크가 여러 판본으로 갈라진다는 Flood 외(2024)의 경고 〔원문 확인〕 를 근거로, 보정 규칙과 행 목록을 함께 공개하는 것 자체를 기여 항목으로 적는다.
+⚠️ 겹침은 2026-12-27 에 행 단위로 쟀다. **Normal 쪽 보정은 새 발견으로 쓰지 않는다**(X-WAD 가 8,711행 전부, SC-SecMHAD 가 6,877행을 이미 다룸). SQLi 쪽도 "공격 라벨 오류를 처음 지적했다"가 아니라 위치 규칙성과 원인으로 쓴다. (출처: `docs/paper_write/PRIOR_WORK_OVERLAP_2026-12-27.md`, `docs/audit/srbh_prior_work_overlap.json`)
+
+또한 서로 다른 연구가 서로 다른 일부 라벨만 고치면 벤치마크가 여러 판본으로 갈라진다는 Flood 외(2024)의 경고 〔원문 확인〕 를 근거로, 보정 규칙과 행 목록을 함께 공개하는 것 자체를 기여 항목으로 적는다.
 
 ---
 
@@ -260,7 +264,7 @@ SR-BH 의 라벨이 깨끗하지 않다는 사실은 이미 알려져 있다. �
 | 후보 | 막는 약점 | 이 문서의 어느 주장과 연결되나 | 상태 (12-27) |
 |---|---|---|---|
 | X0 패턴×위치×라벨 전수 감사 | 한 칸만의 사례인가 | §5.1 | ✅ 완료, "체계적 라벨 편향" |
-| SC-SecMHAD 필터와의 겹침 | 이미 알려진 것인가 | §8 | 미실시 |
+| 선행 정제 작업과의 겹침 | 이미 알려진 것인가 | §8 | ✅ 완료, Normal 쪽은 전부 겹침·SQLi 쪽은 남음 |
 | X1 CRS 규칙 검사 대상·패러노이아 레벨·재생 | SQLi 로 간 이유가 추측이다 | §5.2 | ✅ 완료, 경로 미검사는 재현·SQLi 로 간 이유는 재현 안 됨 |
 | X4 원 라벨 fold 고정 재학습 | 결론 변화가 짝 비교가 아니다 | §5.4 | 미실시 |
 | X6 보정 규칙 표본 정밀도·재현율(Wilson 구간) | 1인 정규식 보정이 틀렸으면 | §5.3 | ✅ LLM 판정 기준 충족(사람 검증 아님) |
@@ -286,9 +290,11 @@ SR-BH 의 라벨이 깨끗하지 않다는 사실은 이미 알려져 있다. �
 
 ### 외부 문헌 (본문에서는 자기 말로 풀어 썼고, 원문 문장을 옮기지 않았다)
 
-- Sureda Riera 외(Riera, Higuera, Higuera, Herraiz, Montalvo). *A new multi-label dataset for Web attacks CAPEC classification using machine learning techniques.* Computers & Security 120 (2022) 102788. doi:10.1016/j.cose.2022.102788. 배포: Harvard Dataverse doi:10.7910/DVN/OGOIXX. ⚠️ 본문 미열람(수집 패러노이아 레벨·검수 범위 확인 필요).
-- Osama 외. *Enhanced Web Payload Classification Using WAMM: An AI-Based Framework for Dataset Refinement and Model Evaluation.* arXiv:2512.23610 (2025-12). ⚠️ 48,522 수치는 인용 전 원문 확인.
-- SC-SecMHAD 전처리 저장소(github.com/ephraimabotsi/SC-SecMHAD-preprocessing). 〔2차: README〕 논문은 투고 중.
+- Sureda Riera 외(Riera, Higuera, Higuera, Herraiz, Montalvo). *A new multi-label dataset for Web attacks CAPEC classification using machine learning techniques.* Computers & Security 120 (2022) 102788. doi:10.1016/j.cose.2022.102788. 배포: Harvard Dataverse doi:10.7910/DVN/OGOIXX. 〔원문 발췌〕 패러노이아 레벨·추가 규칙·교정 건수는 본문에 없음.
+- Osama 외. *Enhanced Web Payload Classification Using WAMM: An AI-Based Framework for Dataset Refinement and Model Evaluation.* arXiv:2512.23610 (2025-12). 〔원문 확인〕 48,522 는 §III.C 의 LLM 판정 수치.
+- SC-SecMHAD 전처리 저장소(github.com/ephraimabotsi/SC-SecMHAD-preprocessing). 〔원문 확인: 코드·분할 목록〕 논문(SSRN 7321283)은 투고 중, 본문 미열람.
+- Bitussi, Doriguzzi-Corin. *X-WAD: eXplainable Web Anomaly Detection.* arXiv:2608.27172, iAIMS 2026. 코드 github.com/mattebit/x-wad. 〔원문 확인〕
+- Cujbă, Chiru, Bica, Tiţă. *An Adaptive Rule-Based Engine for Application-Layer Security.* Applied Sciences 16(11):5220 (2026). doi:10.3390/app16115220. 〔원문 발췌〕
 - COMIDDS, SR-BH 2020 데이터셋 리뷰 페이지(fkie-cad.github.io/COMIDDS). 〔제3자 리뷰〕
 - OWASP Core Rule Set v3.3.0, `rules/REQUEST-932-APPLICATION-ATTACK-RCE.conf`, `REQUEST-942-APPLICATION-ATTACK-SQLI.conf` 외. 〔원문 확인〕
 - Engelen, Rimmer, Joosen. *Troubleshooting an Intrusion Detection Dataset: the CICIDS2017 Case Study.* IEEE SPW 2021, pp. 7–12. 〔원문 확인〕

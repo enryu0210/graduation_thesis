@@ -14,5 +14,61 @@
     "SQL Injection/test": 619,
     "SQL Injection/train": 2913,
     "SQL Injection/val": 533
+  },
+  "raw": {
+    "ours_normal": 8711,
+    "ours_normal_filter_match": {
+      "OS command": 6877,
+      "None": 1834
+    },
+    "ours_sqli": 17643,
+    "ours_sqli_filter_match": {
+      "OS command": 11963,
+      "None": 5680
+    },
+    "scsecmhad_removed_by_type": {
+      "OS command": 22746,
+      "SQL": 5807,
+      "Script injection": 1506,
+      "Path traversal": 70
+    },
+    "scsecmhad_os_command_in_path": 22746,
+    "label_checks": {
+      "ver_param": {
+        "rows": 73728,
+        "sqli": 24457,
+        "cmdi": 2044,
+        "both": 112,
+        "normal": 31219
+      },
+      "sleep_in_path": {
+        "rows": 61986,
+        "sqli": 50151,
+        "cmdi": 0,
+        "both": 0,
+        "normal": 9479
+      },
+      "sleep_in_query": {
+        "rows": 2125,
+        "sqli": 1020,
+        "cmdi": 1105,
+        "both": 0,
+        "normal": 0
+      },
+      "sleep_in_body": {
+        "rows": 2775,
+        "sqli": 1332,
+        "cmdi": 1443,
+        "both": 0,
+        "normal": 0
+      },
+      "shell_in_path": {
+        "rows": 53809,
+        "sqli": 21853,
+        "cmdi": 0,
+        "both": 0,
+        "normal": 27283
+      }
+    }
   }
 }
