@@ -559,6 +559,8 @@ def main() -> None:
                         help="fold 내부 train 만 클래스 균형 언더샘플링(T11: 고정 split 의 _bal 1차를 CV 로 재현, tag _bal)")
     parser.add_argument("--relabel-path-cmdi", action="store_true",
                         help="SR-BH 경로 명령 삽입(SQLi·Normal 라벨)을 CmdI 로 보정(E17, 텍스트 모델 전용, tag _rlp)")
+    parser.add_argument("--original-folds", action="store_true",
+                        help="보정 라벨로 학습하되 fold·내부 val 은 원 라벨로 배정 — 원 라벨 실행과 짝 비교(X4, tag _rlpo)")
     parser.add_argument("--group-template", action="store_true",
                         help="같은 템플릿이 한 fold 에만 들어가는 층화 묶음 분할(T5, tag _gtpl)")
     args = parser.parse_args()
@@ -585,6 +587,9 @@ def main() -> None:
         # 규칙이 F2 원문(text_raw)의 경로를 읽으므로 다른 입력·이미지 풀에는 걸 수 없다.
         parser.error("--relabel-path-cmdi 는 srbh_4class · raw · F2(기본 입력) · 텍스트 모델에서만 허용됩니다.")
 
+    if args.original_folds and (not args.relabel_path_cmdi or args.group_template):
+        parser.error("--original-folds 는 --relabel-path-cmdi 의 일반 fold 실행에서만 씁니다.")
+
     from sklearn.model_selection import StratifiedKFold
 
     encoders = tuple(name.strip() for name in args.rgb_encoders.split(","))
@@ -601,6 +606,7 @@ def main() -> None:
         lr=args.lr, fields=args.fields, sealed_test=args.exclude_test,
         cv_seed=args.seed, group_template=args.group_template, balance=args.balance,
         max_tokens=args.max_tokens, patience=args.patience, relabel=args.relabel_path_cmdi,
+        original_folds=args.original_folds,
     )
     tag = embeddings_tag(tag, args.save_embeddings, args.save_train_embeddings)
     if args.save_models:
@@ -629,6 +635,7 @@ def main() -> None:
         pool_texts, y, classes = load_text_pool(args.track, args.text,
                                                  fields=args.fields, exclude_test=args.exclude_test)
         pool_x = None
+        original_y = y
         if args.relabel_path_cmdi:
             y = relabel_path_cmdi(pool_texts, y, classes)
 
@@ -654,6 +661,10 @@ def main() -> None:
 
     fp = label_fingerprint(y)
     print(f"  풀 크기={len(y):,} classes={classes} 라벨지문={fp}")
+    fold_y = original_y if args.original_folds else y
+    if args.original_folds:
+        # 라벨은 _rlp 와 같아도 fold 가 다르다 → 지문을 갈라 cv_compare 가 둘을 짝지으려 하면 멈추게 한다.
+        fp += f"@{label_fingerprint(fold_y)}"
 
     # 2) fold 배정 — (y, seed) 에만 의존 → 모든 설정이 같은 fold 를 본다.
     groups = None
@@ -671,7 +682,7 @@ def main() -> None:
         folds = list(skf.split(np.zeros(len(y)), y, groups))
     else:
         skf = StratifiedKFold(n_splits=args.folds, shuffle=True, random_state=args.seed)
-        folds = list(skf.split(np.zeros(len(y)), y))
+        folds = list(skf.split(np.zeros(len(y)), fold_y))
 
     import train as T
     fold_results = []
@@ -687,7 +698,7 @@ def main() -> None:
                                  pool_strata=pool_strata)
         else:
             if groups is None:
-                tr_rel, va_rel = inner_train_val_split(y[trval_idx], args.val_ratio, args.seed + k)
+                tr_rel, va_rel = inner_train_val_split(fold_y[trval_idx], args.val_ratio, args.seed + k)
             else:
                 # 묶음 분할은 (train, val) 순서로 돌려준다 — val 이 1/n_splits 쪽이다.
                 tr_rel, va_rel = inner_group_split(y[trval_idx], groups[trval_idx], args.val_ratio,
@@ -759,7 +770,7 @@ def main() -> None:
                    "val_ratio": args.val_ratio, "fields": args.fields,
                    "max_tokens": (args.max_tokens or 512) if args.model in TOKEN_MODELS else None,
                    "exclude_test": args.exclude_test,
-                   "group_template": args.group_template,
+                   "group_template": args.group_template, "original_folds": args.original_folds,
                    "n_template_groups": int(groups.max() + 1) if groups is not None else None,
                    "save_probs": args.save_probs,
                    "pool_splits": list(SPLITS[:2] if args.exclude_test else SPLITS)},

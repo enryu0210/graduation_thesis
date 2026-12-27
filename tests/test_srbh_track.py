@@ -188,3 +188,5 @@ def test_path_cmdi_mask_length_mismatch():
 def test_relabel_tag_axis():
     from src.models.tagging import build_tag
     assert build_tag("srbh_4class", "charcnn", sealed_test=True, relabel=True) == "srbh_4class_charcnn_raw_rlp_sealed"
+    assert build_tag("srbh_4class", "charcnn", sealed_test=True, relabel=True,
+                     original_folds=True) == "srbh_4class_charcnn_raw_rlpo_sealed"
