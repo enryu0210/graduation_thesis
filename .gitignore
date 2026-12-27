@@ -45,3 +45,4 @@ Thumbs.db
 docs/reports/**/*.zip
 # 문서 그래프 산출물: python docs/build_docs_graph.py 로 재생성
 graphify-out/
+data/raw/lucz2025_owasp/
