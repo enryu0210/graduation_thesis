@@ -133,9 +133,13 @@ def fold_predict(tag: str, model: str, k: int, texts: list[str], device) -> tupl
     net.eval()
     x = (text_models.encode_token_matrix_int16(texts, 512)[0] if model == "distilbert"
          else CV.encode_byte_matrix_int16(texts, 48 * 48))
+    # 길이순으로 묶어 짧은 요청이 긴 요청만큼 패딩되지 않게 한다. 256·무정렬은 GPU 메모리(16GB)를 넘겨 멈춘 듯 느렸다.
+    order = np.argsort((x != 0).sum(1), kind="stable")
+    pred = np.empty(len(x), dtype=np.int64)
     with torch.no_grad():
-        pred = [net(xb.to(device).long()).argmax(1).cpu().numpy() for xb in torch.from_numpy(x).split(256)]
-    return np.concatenate(pred), np.asarray(saved["test_idx"])
+        for rows in np.array_split(order, max(1, -(-len(order) // 64))):
+            pred[rows] = net(torch.from_numpy(x[rows]).to(device).long()).argmax(1).cpu().numpy()
+    return pred, np.asarray(saved["test_idx"])
 
 
 def flip_rates(before, after, fold, target: int, n_classes: int) -> dict:
@@ -197,6 +201,7 @@ def analyze() -> dict:
                 pred = fold_predict(tag, model, k, batch, device)[0]
                 store = preds.setdefault((model, label, name), np.full((2, len(idx)), -1))
                 store[:, mine] = pred.reshape(2, -1)
+            print(f"{model}/{label} fold {k}", flush=True)
         print(f"{model}/{label} 채점 완료", flush=True)
     if any((p < 0).any() for p in preds.values()):
         raise ValueError("어느 fold 의 test 에도 없는 짝이 있다")

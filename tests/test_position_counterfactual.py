@@ -42,3 +42,23 @@ def test_verdict_passes_only_when_original_labels_flip_much_more():
     assert all(r["pass"] for r in out["J1_label_causes_flip"].values())
     assert not any(r["pass"] for r in out["J2_bert_flips_more"].values())   # 두 모델이 같으면 통과하지 않는다
     assert all(r["pass"] for r in out["J3_corrected_stable"].values())
+
+
+def test_fold_predict_returns_rows_in_input_order(tmp_path, monkeypatch):
+    """길이순으로 묶어 채점하므로, 원래 순서로 되돌리지 않으면 짝이 어긋난 채 조용히 집계된다."""
+    import torch
+    import train
+    from src.eval import position_counterfactual as P
+
+    class FirstByte(torch.nn.Module):
+        def forward(self, x):
+            return torch.nn.functional.one_hot(x[:, 0] % 4, 4).float()
+
+    (tmp_path / "t_ckpt").mkdir()
+    torch.save({"model": "charcnn", "state_dict": {}, "test_idx": [0]}, tmp_path / "t_ckpt" / "fold1.pt")
+    monkeypatch.setattr(P, "CKPT_DIR", tmp_path)
+    monkeypatch.setattr(train, "build_model", lambda *_: FirstByte())
+    texts = [chr(97 + i % 7) + "x" * (i * 37 % 200) for i in range(150)]
+    expected = P.CV.encode_byte_matrix_int16(texts, 48 * 48)[:, 0] % 4
+    pred = P.fold_predict("t", "charcnn", 1, texts, torch.device("cpu"))[0]
+    assert len(set(expected.tolist())) == 4 and np.array_equal(pred, expected)
