@@ -23,6 +23,8 @@ def test_form_round_trip_and_scoring(tmp_path):
                         "population": [1000] * 10 + [500] * 10 + [5000] * 10})
     votes = pd.Series(["Y"] * 9 + ["N"] + ["Y"] + ["U"] + ["N"] * 8 + ["N"] * 10)
     assert H.agreement(key, votes, votes)["all"]["kappa"] == 1.0
+    same = pd.Series(["Y"] * 30)
+    assert H.agreement(key, same, same)["all"]["kappa"] is None
     out = H.accuracy(key, votes)
     assert out["precision"]["point"] == 0.9
     assert out["recall_candidates"]["point"] == pytest.approx(900 / 950)               # 1000*0.9, 500*0.1

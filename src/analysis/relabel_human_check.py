@@ -108,8 +108,9 @@ def check_votes(path: Path, pairs: list[tuple], expected_ids: set[int]) -> pd.Se
 
 def agreement(key: pd.DataFrame, a: pd.Series, b: pd.Series) -> dict:
     groups = {"all": key.index, "A": key.index[key["stratum"].eq("A")], "B": key.index[key["stratum"].ne("A")]}
+    # 두 사람이 한 가지 답만 냈으면 κ 가 0/0 이다. NaN 은 표준 JSON 이 아니므로 None 으로 남긴다.
     return {name: {"n": len(ids), "agree": float((a[ids] == b[ids]).mean()),
-                   "kappa": float(cohen_kappa_score(a[ids], b[ids], labels=list(VERDICTS)))}
+                   "kappa": None if len({*a[ids], *b[ids]}) == 1 else float(cohen_kappa_score(a[ids], b[ids], labels=list(VERDICTS)))}
             for name, ids in groups.items()}
 
 
@@ -168,7 +169,7 @@ def score(with_consensus: bool, llm: bool = False) -> None:
         main_ = result["main"]
         # 사람 검증과 같은 말로 인용되지 않게 LLM 판정은 키 이름부터 다르게 남긴다.
         result["llm_criteria_met" if llm else "validated"] = bool(main_["precision"]["lo"] >= 0.95 and (main_["recall_candidates"]["point"] or 0) >= 0.90
-                                   and result["agreement"]["all"]["kappa"] >= 0.80)
+                                   and (result["agreement"]["all"]["kappa"] or 0) >= 0.80)
     elif llm:
         print("판정자 C 가 볼 번호:", open_ids)
     elif open_ids and not CONSENSUS_XLSX.exists():

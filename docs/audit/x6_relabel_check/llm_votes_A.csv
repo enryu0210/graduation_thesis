@@ -1,0 +1,401 @@
+item_id,verdict,evidence
+1,N,SQL SLEEP injection
+2,N,CRLF Set-cookie header injection
+3,Y,'&cat /etc/passwd&'
+4,N,"lone semicolon, no command"
+5,Y,'&cat /etc/passwd&'
+6,Y,|sleep 15#
+7,N,"file name repeated in path, no command"
+8,Y,"""&cat /etc/passwd&"""
+9,N,URL redirect injection
+10,Y,'&sleep 15&'
+11,Y,"""&cat /etc/passwd&"""
+12,N,SQL boolean injection
+13,Y,'&sleep 15&'
+14,Y,'&cat /etc/passwd&'
+15,Y,'&cat /etc/passwd&'
+16,Y,&cat$jj $jj/etc$jj/passwd&
+17,N,"lone semicolon, no command"
+18,N,SQL select sleep(15)
+19,N,"lone semicolon, no command"
+20,N,SQL UNION SELECT
+21,Y,`sleep 15`
+22,Y,'&sleep 15&'
+23,N,"normal path, comment post"
+24,N,"lone semicolon, no command"
+25,Y,';sleep 15;'
+26,N,lone @ symbol
+27,Y,Shellshock () { :;}; /bin/sleep 15
+28,N,"lone semicolon, no command"
+29,N,"/etc/passwd file path only, no command"
+30,Y,&cat$jj $jj/etc$jj/passwd&
+31,N,c:\ file path probe
+32,Y,|cat /etc/passwd#
+33,N,SQL SLEEP injection
+34,Y,"""&sleep 15&"""
+35,N,"PHP print(chr()) code injection, no OS command"
+36,Y,'&cat /etc/passwd&'
+37,Y,&cat$jj $jj/etc$jj/passwd&
+38,N,SQL RLIKE injection
+39,Y,'&cat /etc/passwd&'
+40,Y,&cat$jj $jj/etc$jj/passwd&
+41,N,external URL redirect/RFI probe
+42,Y,""";sleep 15;"""
+43,Y,|sleep 15#
+44,Y,"""&sleep 15&"""
+45,Y,&sleep$mc 15&
+46,N,normal path; SQL only in body
+47,Y,;sleep 15;
+48,Y,`sleep 15`
+49,Y,"""&sleep 15&"""
+50,Y,&cat$jj $jj/etc$jj/passwd&
+51,Y,Shellshock () { :;}; /bin/sleep 15
+52,N,SQL UNION SELECT
+53,N,SQL UNION SELECT
+54,Y,`sleep 15`
+55,N,SQL UNION SELECT
+56,Y,'&cat /etc/passwd&'
+57,N,SQL SLEEP injection
+58,Y,&&sleep 15
+59,Y,Shellshock () { :;}; /bin/sleep 15
+60,Y,|sleep 15#
+61,Y,Shellshock () { :;}; /bin/sleep 15
+62,N,"lone semicolon, no command"
+63,N,"PHP ${@print(chr())} code injection, no OS command"
+64,Y,&cat /etc/passwd&
+65,Y,&sleep$mc 15&
+66,Y,&&sleep 15
+67,N,backslash file path probe
+68,N,SQL SLEEP injection
+69,N,"lone quote, no command"
+70,Y,'&cat /etc/passwd&'
+71,N,c:\ file path probe
+72,Y,&cat /etc/passwd&
+73,Y,&&sleep 15
+74,Y,&cat$jj $jj/etc$jj/passwd&
+75,N,SQL select sleep(15)
+76,N,CRLF Set-cookie header injection
+77,N,"/etc/passwd file path only, no command"
+78,N,normal-looking file path
+79,Y,""";sleep 15;"""
+80,N,"/etc/passwd file path only, no command"
+81,Y,&cat /etc/passwd&
+82,Y,Shellshock () { :;}; /bin/sleep 15
+83,N,"/etc/passwd file path only, no command"
+84,N,"lone semicolon, no command"
+85,N,SQL SLEEP injection
+86,Y,'&cat /etc/passwd&'
+87,N,"etc/passwd file path only, no command"
+88,N,"wlwmanifest.xml request, no command"
+89,Y,|cat /etc/passwd#
+90,Y,&cat$jj $jj/etc$jj/passwd&
+91,N,SQL SLEEP injection
+92,N,SQL select sleep(15)
+93,Y,;sleep 15;
+94,N,"lone pipe symbol, no command"
+95,Y,'&sleep 15&'
+96,N,SQL UNION SELECT
+97,N,SQL boolean injection
+98,N,SQL select sleep(15)
+99,N,SQL SLEEP injection
+100,Y,';sleep 15;'
+101,N,SQL SLEEP injection
+102,Y,"""&sleep 15&"""
+103,Y,'&cat /etc/passwd&'
+104,Y,|sleep 15#
+105,Y,';sleep 15;'
+106,Y,"""&cat /etc/passwd&"""
+107,Y,"""&sleep 15&"""
+108,Y,&cat /etc/passwd&
+109,N,normal-looking path
+110,N,lone @ symbol
+111,Y,Shellshock () { :;}; echo 'X-Powered-By...'
+112,N,external host name probe (RFI/redirect)
+113,N,"etc/passwd file path only, no command"
+114,N,c:\ file path probe
+115,N,"lone semicolon, no command"
+116,Y,'&cat /etc/passwd&'
+117,Y,&sleep 15&
+118,N,"lone semicolon, no command"
+119,N,quote characters only
+120,N,"lone semicolon, no command"
+121,Y,';sleep 15;'
+122,Y,""";sleep 15;"""
+123,Y,"""&cat /etc/passwd&"""
+124,N,normal path; SQL only in query string
+125,Y,||sleep 15
+126,Y,'&cat /etc/passwd&'
+127,N,normal path; URL only in query string
+128,N,SQL ASC -- injection
+129,Y,&sleep$mc 15&
+130,N,CRLF Set-cookie header injection
+131,N,external URL redirect/RFI probe
+132,Y,;sleep 15;
+133,N,"/etc/passwd file path only, no command"
+134,Y,&&sleep 15
+135,Y,""";sleep 15;"""
+136,Y,;sleep 15;
+137,N,URL redirect injection
+138,N,"etc/passwd file path only, no command"
+139,N,"lone pipe symbol, no command"
+140,N,"normal path, login post"
+141,Y,&cat /etc/passwd&
+142,Y,""";sleep 15;"""
+143,N,SQL SLEEP injection
+144,Y,;sleep 15;
+145,Y,"""&sleep 15&"""
+146,N,URL redirect injection
+147,Y,;sleep 15;
+148,Y,""";sleep 15;"""
+149,Y,"""&cat /etc/passwd&"""
+150,N,"normal path, login post"
+151,Y,';sleep 15;'
+152,N,SQL error-based injection
+153,N,SQL SLEEP injection
+154,Y,Shellshock () { :;}; /bin/sleep 15
+155,Y,""";sleep 15;"""
+156,Y,Shellshock () { :;}; /bin/sleep 15
+157,Y,'&cat /etc/passwd&'
+158,Y,Shellshock () { :;}; /bin/sleep 15
+159,N,SQL boolean injection
+160,N,backup file (.tar) probe
+161,N,SQL UNION SELECT
+162,N,SQL SLEEP injection
+163,N,"lone pipe symbol, no command"
+164,Y,&sleep 15&
+165,N,SQL UNION SELECT
+166,Y,"""&sleep 15&"""
+167,N,SQL boolean injection
+168,Y,'&cat /etc/passwd&'
+169,Y,&sleep$mc 15&
+170,N,"lone semicolon, no command"
+171,Y,';sleep 15;'
+172,Y,;sleep 15;
+173,Y,&sleep$mc 15&
+174,Y,"""&sleep 15&"""
+175,Y,&sleep 15&
+176,N,"blank/plus path segment, no command"
+177,Y,Shellshock () { :;}; /bin/sleep 15
+178,N,SQL SLEEP injection
+179,Y,'&cat /etc/passwd&'
+180,Y,Shellshock () { :;}; echo 'X-Powered-By...'
+181,Y,Shellshock () { :;}; echo 'X-Powered-By...'
+182,Y,""";sleep 15;"""
+183,Y,&sleep$mc 15&
+184,Y,|sleep 15#
+185,Y,"""&sleep 15&"""
+186,Y,';sleep 15;'
+187,N,SQL RLIKE injection
+188,N,SQL SELECT SLEEP(5)
+189,N,"random path segment, no command"
+190,Y,&cat /etc/passwd&
+191,Y,`sleep 15`
+192,Y,'&cat /etc/passwd&'
+193,N,SQL boolean injection
+194,Y,"""&sleep 15&"""
+195,N,SQL UNION SELECT
+196,N,SQL boolean injection
+197,N,SQL PROCEDURE ANALYSE injection
+198,N,SQL boolean injection
+199,N,"NULL string appended, no command"
+200,N,SQL UNION SELECT
+201,Y,&cat$jj $jj/etc$jj/passwd&
+202,N,"lone pipe symbol, no command"
+203,N,URL redirect injection
+204,N,"/etc/passwd file path only, no command"
+205,N,SQL SELECT SLEEP(5)
+206,Y,&sleep$mc 15&
+207,Y,&cat /etc/passwd&
+208,Y,|sleep 15#
+209,N,SQL select sleep(15)
+210,Y,'&sleep 15&'
+211,N,SQL SLEEP injection
+212,Y,'&cat /etc/passwd&'
+213,Y,Shellshock () { :;}; /bin/sleep 15
+214,N,"file name repeated in path, no command"
+215,N,"PHP print(chr()) code injection, no OS command"
+216,Y,'&cat /etc/passwd&'
+217,N,normal path; SQL only in body
+218,N,"lone semicolon, no command"
+219,N,SQL AND SLEEP(5)
+220,N,"lone pipe symbol, no command"
+221,N,external host redirect/RFI probe
+222,Y,&cat /etc/passwd&
+223,N,"etc/passwd file path only, no command"
+224,Y,||sleep 15
+225,Y,';sleep 15;'
+226,Y,""";sleep 15;"""
+227,Y,|sleep 15#
+228,N,normal path; SQL only in query string
+229,Y,`sleep 15`
+230,N,URL redirect injection
+231,Y,`sleep 15`
+232,N,"PHP print(chr()) code injection, no OS command"
+233,N,SQL SELECT SLEEP(5)
+234,Y,||sleep 15
+235,Y,'&sleep 15&'
+236,N,backup directory probe
+237,N,SQL SLEEP injection
+238,N,SQL boolean injection
+239,N,SQL UNION SELECT
+240,N,backup file (.gz) probe
+241,N,SQL SLEEP injection
+242,Y,""";sleep 15;"""
+243,Y,Shellshock () { :;}; echo 'X-Powered-By...'
+244,N,SQL select sleep(15)
+245,Y,';sleep 15;'
+246,Y,Shellshock () { :;}; /bin/sleep 15
+247,N,"extra slash only, no command"
+248,Y,';sleep 15;'
+249,N,"lone semicolon, no command"
+250,N,"/etc/passwd file path only, no command"
+251,Y,&&sleep 15
+252,N,"expression/template injection ${a+b}, no OS command"
+253,Y,'&sleep 15&'
+254,N,"lone pipe symbol, no command"
+255,Y,&sleep 15&
+256,N,SQL UNION SELECT
+257,Y,||sleep 15
+258,Y,&cat /etc/passwd&
+259,N,SQL SLEEP injection
+260,Y,&cat$jj $jj/etc$jj/passwd&
+261,Y,Shellshock () { :;}; echo 'X-Powered-By...'
+262,Y,`sleep 15`
+263,Y,Shellshock () { :;}; echo 'X-Powered-By...'
+264,Y,&cat$jj $jj/etc$jj/passwd&
+265,Y,&cat /etc/passwd&
+266,Y,"""&cat /etc/passwd&"""
+267,N,external host redirect/RFI probe
+268,N,"etc/passwd file path only, no command"
+269,N,SQL SLEEP injection
+270,Y,';sleep 15;'
+271,Y,'&cat /etc/passwd&'
+272,N,SQL SLEEP injection
+273,N,"lone semicolon, no command"
+274,N,SQL SLEEP injection
+275,Y,`sleep 15`
+276,Y,&&sleep 15
+277,N,SQL select sleep(15)
+278,N,"lone pipe symbol, no command"
+279,Y,"SSI <!--#EXEC cmd=""ls /""-->"
+280,N,backup file name probe
+281,Y,'&sleep 15&'
+282,N,URL redirect injection
+283,N,"lone quote, no command"
+284,Y,';sleep 15;'
+285,N,"lone semicolon, no command"
+286,N,external host redirect/RFI probe
+287,N,"/etc/passwd file path only, no command"
+288,Y,`sleep 15`
+289,Y,&cat /etc/passwd&
+290,N,SQL SLEEP injection
+291,Y,;sleep 15;
+292,Y,|sleep 15#
+293,Y,""";sleep 15;"""
+294,N,URL redirect injection
+295,N,SQL SLEEP injection
+296,N,"normal path, comment post"
+297,Y,&sleep$mc 15&
+298,N,file extension probe (.3)
+299,N,"/etc/passwd file path only, no command"
+300,N,URL redirect injection
+301,N,SQL SLEEP injection
+302,Y,Shellshock () { :;}; echo 'X-Powered-By...'
+303,N,SQL UNION SELECT
+304,Y,newline-separated sleep 15
+305,Y,'&sleep 15&'
+306,Y,&sleep 15&
+307,Y,;sleep 15;
+308,Y,&sleep 15&
+309,Y,|sleep 15#
+310,N,SQL UNION SELECT
+311,Y,""";sleep 15;"""
+312,Y,&sleep 15&
+313,Y,`sleep 15`
+314,N,SQL UNION SELECT
+315,N,"file name repeated in path, no command"
+316,N,"lone semicolon, no command"
+317,N,"/etc/passwd file path only, no command"
+318,N,SQL boolean injection AND 1=1
+319,N,CRLF Set-cookie header injection
+320,N,"lone pipe symbol, no command"
+321,N,"etc/passwd file path only, no command"
+322,N,SQL SLEEP injection
+323,N,SQL UNION SELECT
+324,N,"lone semicolon, no command"
+325,N,SQL boolean injection AND 1=1
+326,N,SQL select sleep(15)
+327,N,"random path segment, no command"
+328,N,"lone semicolon, no command"
+329,N,"lone semicolon, no command"
+330,Y,'&sleep 15&'
+331,Y,||sleep 15
+332,N,SQL SLEEP injection
+333,Y,&&sleep 15
+334,N,SQL select sleep(15)
+335,N,"etc/passwd file path only, no command"
+336,Y,`sleep 15`
+337,Y,;sleep 15;
+338,Y,||sleep 15
+339,Y,||sleep 15
+340,Y,&sleep$mc 15&
+341,N,SQL SLEEP injection
+342,Y,&sleep 15&
+343,N,"lone semicolon, no command"
+344,Y,';sleep 15;'
+345,N,external host redirect/RFI probe
+346,Y,'&sleep 15&'
+347,N,SQL UNION SELECT
+348,N,SQL SLEEP injection
+349,N,"/etc/passwd file path only, no command"
+350,Y,'&cat /etc/passwd&'
+351,N,"lone parenthesis, no command"
+352,Y,&&sleep 15
+353,N,SQL SLEEP injection
+354,Y,&&sleep 15
+355,N,SQL UNION SELECT
+356,N,SQL select sleep(15)
+357,Y,"""&cat /etc/passwd&"""
+358,N,SQL ASC -- injection
+359,N,SQL UNION SELECT
+360,N,SQL select sleep(15)
+361,N,"lone pipe symbol, no command"
+362,Y,"""&sleep 15&"""
+363,Y,'&cat /etc/passwd&'
+364,Y,'&cat /etc/passwd&'
+365,Y,';sleep 15;'
+366,N,SQL UNION SELECT
+367,Y,&&sleep 15
+368,Y,||sleep 15
+369,Y,&sleep$mc 15&
+370,Y,'&cat /etc/passwd&'
+371,N,external URL redirect/RFI probe
+372,N,URL redirect injection
+373,N,"lone semicolon, no command"
+374,Y,&cat$jj $jj/etc$jj/passwd&
+375,N,SQL UNION SELECT
+376,Y,Shellshock () { :;}; /bin/sleep 15
+377,N,"etc/passwd file path only, no command"
+378,Y,||sleep 15
+379,N,URL redirect injection
+380,N,SQL UNION SELECT
+381,N,"lone semicolon, no command"
+382,N,SQL UNION SELECT
+383,Y,Shellshock () { :;}; /bin/sleep 15
+384,Y,||sleep 15
+385,Y,Shellshock () { :;}; /bin/sleep 15
+386,N,"SQL comment injection (%"" --)"
+387,Y,&&sleep 15
+388,N,SQL UNION SELECT
+389,Y,""";cat /etc/passwd;"""
+390,N,normal path; quote only in query string
+391,N,"lone semicolon, no command"
+392,Y,&cat /etc/passwd&
+393,N,"normal path, login post"
+394,Y,Shellshock () { :;}; echo 'X-Powered-By...'
+395,Y,""";cat /etc/passwd;"""
+396,Y,&sleep 15&
+397,Y,Shellshock () { :;}; echo 'X-Powered-By...'
+398,N,"etc/passwd file path only, no command"
+399,N,quote characters only
+400,Y,|sleep 15#
