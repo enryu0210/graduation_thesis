@@ -27,6 +27,8 @@
 - ⚠️ 보정 규칙은 정규식·1인 설계 → 사람 표본 검증(X6)이 심사 대비 최소선. 10-31 의 T8(2인 감사) 생략 결정은 꼬리 라벨 감사 대상이었다.
   꼬리 라벨 감사(`docs/audit/srbh_tail_label_audit.csv`, LLM 1인): 1차 확신 오답의 70.9% 가 라벨 불일치 → 한계 절에 "가능성" 수준으로만.
 - **X2 판정(12-21, docs/14 §8.48)**: Confident Learning 은 경로 명령 행을 **0.18%** 만 표시(무작위 뒤집기 대조 71.7%) → "CL 은 이 특이점을 놓친다". 도구 `label_issue_cl.py --control|--analyze`. ⚠️ 대조가 방향 무작위라 "체계성 때문"은 단서 병기.
+- **X0 판정(12-27, docs/14 §8.49)**: 쏠림 칸 = 셸 명령×경로(0%)·스크립트 태그×경로(6.3%), SQL×경로는 정상(95.1%) → "체계적 라벨 편향". 도구 `src/analysis/srbh_position_audit.py`. ⚠️ Normal 탐침 설명 비율은 경계값 → "약 80%"로만.
+- **X6 는 판정 대기**(사람 2명, `docs/audit/x6_relabel_check/`). 판정 칸을 LLM 이 채우지 말 것, 정답 키는 판정 전에 열지 말 것. 채점 `relabel_human_check.py --score [--consensus]`.
 - 사전 판정 규칙은 `docs/paper_revision/03_prereg_v2.md` 에 **실험 착수 전 커밋**(E17 방식). 결과를 본 뒤 규칙을 고치면 사후 탐색으로 기록.
 - ⚠️ **RQ 번호는 재배열 금지**(코드 주석·옛 기록에 박혀 있음). 새 질문은 뒤 번호로 추가. RQ1·RQ4 는 논문 제외(결번 보존).
 - ⚠️ `docs/thetics/` 는 .gitignore 대상(PDF 미추적) → 수집 목록의 유일한 추적본은 `docs/12` §1. 논문을 추가하면 docs/12 도 함께 갱신.
