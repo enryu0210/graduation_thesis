@@ -4,7 +4,8 @@
 그래서 "SQLi→CmdI 오탐"의 상당수는 모델이 의미대로 맞힌 요청이다.
   --audit   : (학습 없음) 원 라벨 cvprobs 의 SQLi→CmdI 오답을 유형별로 나누고, 보정 행 목록을 docs/audit 에 남긴다.
   --analyze : 보정 라벨(_rlp) CV 의 char-CNN·DistilBERT·캐스케이드(B0)를 비교해 E17-2·E17-3 을 판정한다.
-규칙·판정 기준은 docs/paper_revision/03_prereg_v2.md §E17 에 학습 전에 고정했다.
+  --ceiling : (학습 없음, 사후 탐색) 넘김 예산을 고정하면 오답이 얼마나 줄 수 있는지 상한과 실제를 잰다(X7).
+E17 규칙·판정 기준은 docs/paper_revision/03_prereg_v2.md §E17 에 학습 전에 고정했다.
 """
 from __future__ import annotations
 
@@ -31,6 +32,8 @@ from src.eval.dl_a_errors import cascade_predictions, pooled_test  # noqa: E402
 RESULTS = PROJECT_ROOT / "experiments" / "results"
 AUDIT_CSV = PROJECT_ROOT / "docs" / "audit" / "srbh_path_cmdi_relabel.csv"
 SPLITS = ("train", "val", "test")
+BUDGETS = (0.005, 0.01, 0.02, 0.05)
+COST_RATIO = 80  # DistilBERT 지연 / char-CNN 지연(docs/14 §8.34)
 CMDI, SQLI = "CommandInjection", "SQLInjection"
 
 
@@ -158,11 +161,51 @@ def verdict(rows: dict) -> dict:
     return out
 
 
+def budget_route(solo: dict, budget: float) -> np.ndarray:
+    """fold 마다 val 확신도의 하위 budget 분위수를 τ 로 잡아 test 에 1회 적용 → 풀 인덱스 순 넘김 여부."""
+    routed = np.zeros(len(solo["y"]), bool)
+    for k in range(1, 6):
+        tau = np.quantile(solo[f"val_probs_{k}"].max(1), budget)
+        routed[solo[f"test_idx_{k}"]] = solo[f"test_probs_{k}"].max(1) < tau
+    return routed
+
+
+def ceiling(seed: int, relabeled: bool) -> dict:
+    """두 모델의 오답이 겹치는 정도(상한)와 예산별 실제 오답 변화."""
+    solo_path, bert_path = relabeled_paths(seed)
+    if not relabeled:
+        solo_path, bert_path = (p.with_name(p.name.replace("_rlp", "")) for p in (solo_path, bert_path))
+    solo, bert = dl_a.load_npz(solo_path), dl_a.load_npz(bert_path)
+    DC.check_aligned(solo, bert)
+    classes = solo["classes"].tolist()
+    c, s = classes.index(CMDI), classes.index(SQLI)
+    idx, y, p1 = pooled_test(solo)
+    a, b = p1.argmax(1), pooled_test(bert)[2].argmax(1)
+    fixable, harmful = (a != y) & (b == y), (a == y) & (b != y)
+    row = {"n": len(y), "charcnn_wrong": int((a != y).sum()), "distilbert_wrong": int((b != y).sum()),
+           "only_charcnn_wrong": int(fixable.sum()), "only_distilbert_wrong": int(harmful.sum()),
+           "macro_f1": {"charcnn": fold_metrics(y, a, c, s, len(classes))["macro_f1"],
+                        "distilbert": fold_metrics(y, b, c, s, len(classes))["macro_f1"],
+                        # 오라클: char-CNN 만 틀린 행을 정확히 골라 넘긴 경우. 어떤 넘김 규칙도 이보다 나을 수 없다.
+                        "oracle": fold_metrics(y, np.where(fixable, b, a), c, s, len(classes))["macro_f1"]},
+           "budgets": {}}
+    for budget in BUDGETS:
+        routed = budget_route(solo, budget)[idx]
+        pred = np.where(routed, b, a)
+        row["budgets"][str(budget)] = {
+            "routed": float(routed.mean()), "fixed": int((routed & fixable).sum()),
+            "broken": int((routed & harmful).sum()), "wrong": int((pred != y).sum()),
+            "macro_f1": fold_metrics(y, pred, c, s, len(classes))["macro_f1"],
+            "relative_cost": 1 + COST_RATIO * float(routed.mean())}
+    return row
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--audit", action="store_true")
     mode.add_argument("--analyze", action="store_true")
+    mode.add_argument("--ceiling", action="store_true")
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43])
     args = parser.parse_args()
     try:
@@ -175,6 +218,17 @@ def main() -> int:
             for name, row in result["errors_original_labels"].items():
                 print(f"  [{name}] SQLi→CmdI {row['sqli_as_cmdi']} {row['sqli_as_cmdi_kinds']}"
                       f" | CmdI→SQLi {row['cmdi_as_sqli']} {row['cmdi_as_sqli_kinds']}")
+        elif args.ceiling:
+            result = {f"{name}_s{seed}": ceiling(seed, name == "corrected")
+                      for name in ("original", "corrected") for seed in args.seeds}
+            output = RESULTS / "relabel_ceiling_srbh_4class.json"
+            for key, row in result.items():
+                print(f"[{key}] 오답 char-CNN {row['charcnn_wrong']} · DistilBERT {row['distilbert_wrong']} · "
+                      f"char-CNN 만 {row['only_charcnn_wrong']} · DistilBERT 만 {row['only_distilbert_wrong']} · "
+                      + " ".join(f"{k} {v:.4f}" for k, v in row["macro_f1"].items()))
+                for budget, v in row["budgets"].items():
+                    print(f"   예산 {float(budget):.1%}: 넘김 {v['routed']:.2%} 고침 {v['fixed']} 새 오답 {v['broken']}"
+                          f" 오답 {v['wrong']} F1 {v['macro_f1']:.4f} 비용 ×{v['relative_cost']:.2f}")
         else:
             rows = {f"s{seed}": analyze(seed) for seed in args.seeds}
             result = {**rows, "verdict": verdict(rows)}

@@ -19,7 +19,7 @@
 - **핵심 사실(docs/14 §8.45)**: URL **경로**의 셸 명령 삽입은 CmdI 라벨 0행 — SQLi 17,644행(그중 SQL 흔적 없는 **보정 대상 17,643**) · Normal 8,711. 원 라벨 char-CNN 의 SQLi→CmdI 오답 192건 중 95건이 이 행.
   도구: `relabel_eval.py --audit|--analyze`, `cross_validate.py --relabel-path-cmdi`(tag `_rlp`, 텍스트 모델·F2 전용). 보정 행 목록 `docs/audit/srbh_path_cmdi_relabel.csv`.
 - **E17 판정(11-22)**: 보정 라벨에서 DistilBERT·캐스케이드의 CmdI 이득 **"유지 확인 안 됨"**(+0.04~0.06%p, p 0.30~0.66). char-CNN 단독 Macro-F1 0.996, 캐스케이드 넘김 0.01%(기존 τ 규칙 운영점).
-  ⚠️ "캐스케이드가 필요 없다"는 **기존 τ 운영점 한정** — 넘김 예산 고정 시 상한(§8.46 1단계, `relabel_eval.py --ceiling` 미구현)은 미측정.
+  ⚠️ "캐스케이드가 필요 없다"는 **기존 τ 운영점 한정** — 넘김 예산을 고정한 상한은 X7 에서 쟀다(아래).
   ⚠️ `_rlp` 는 fold 배정이 원 라벨과 달라 **짝 비교 불가**(X4 가 해결 후보).
 - **원인 근거**: CRS 3.3.0 의 명령 주입 규칙(932xxx)은 URL 경로를 검사하지 않는다(규칙 파일 + X1 재생으로 확인). "왜 SQLi 로 갔나"는 CRS 규칙으로 재현되지 않아 여전히 미확정.
 - ⚠️ **신규성**: SR-BH 라벨 오류를 다룬 선행 작업이 있다(SC-SecMHAD: Normal 에서 OS 명령 삽입 22,746건 제거 · WAMM: Normal 48,522건 재판정). → "최초" 금지, "검색 범위에서 보고를 찾지 못함". 차별화 축 = 위치(경로)·SQLi 쪽 범위·CRS 규칙 원인·모델 비교 결론 영향.
@@ -30,6 +30,7 @@
 - **X0 판정(12-27, docs/14 §8.49)**: 쏠림 칸 = 셸 명령×경로(0%)·스크립트 태그×경로(6.3%), SQL×경로는 정상(95.1%) → "체계적 라벨 편향". 도구 `src/analysis/srbh_position_audit.py`. ⚠️ Normal 탐침 설명 비율은 경계값 → "약 80%"로만.
 - **X6 판정(12-27, docs/14 §8.50)**: 사람 대신 LLM 2종이 판정(사용자 결정) — 정밀도 200/200(하한 98.1%)·재현율 99.5%·판정자 간 κ 1.00 → "LLM 판정 기준을 충족". ⚠️ "평가자 2인"·"사람 검증"·"검증됨" 금지, 같은 계열 모델·불완전한 눈가림을 한계로 병기. 채점 `relabel_human_check.py --score --llm --consensus`.
 - **X1 판정(12-27, docs/14 §8.51)**: 경로 셸 명령 0/3,000 적중, 쿼리로 옮기면 90.3% → "규칙의 검사 범위가 라벨에 남았다". SQLi 라벨은 PL1~4 어디서도 재현 안 됨. 도구 `srbh_crs_replay.py`(Docker 필요). ❌ "SQLi 규칙이 잘못 잡았다"·"PL3 으로 수집됐다" 금지. 스크립트 태그 원인은 "설명과 맞는다"까지만.
+- **X7 결과(12-27, docs/14 §8.52, 사후 탐색)**: 보정 라벨에서 char-CNN 오답의 76~78% 를 DistilBERT 도 틀리고, 넘김 예산 0.5~5% 로도 오답은 최대 7% 만 준다. 도구 `relabel_eval.py --ceiling`. ❌ "캐스케이드는 필요 없다" 단정 금지(모델 쌍·데이터셋 1개).
 - 사전 판정 규칙은 `docs/paper_revision/03_prereg_v2.md` 에 **실험 착수 전 커밋**(E17 방식). 결과를 본 뒤 규칙을 고치면 사후 탐색으로 기록.
 - ⚠️ **RQ 번호는 재배열 금지**(코드 주석·옛 기록에 박혀 있음). 새 질문은 뒤 번호로 추가. RQ1·RQ4 는 논문 제외(결번 보존).
 - ⚠️ `docs/thetics/` 는 .gitignore 대상(PDF 미추적) → 수집 목록의 유일한 추적본은 `docs/12` §1. 논문을 추가하면 docs/12 도 함께 갱신.
@@ -71,7 +72,7 @@
   ⚠️ 새 텍스트 모델은 `train.TEXT_MODELS`·`cross_validate.TEXT_NN_MODELS` 2곳, 다중 헤드면 `train.MULTI_HEAD_MODELS` 도. `distilbert` 는 토큰 id 입력이라 `cross_validate.TOKEN_MODELS` 에만 있고 `train.TEXT_MODELS` 에는 **일부러 없다**.
   ⚠️ 새 이미지 모델은 `IMAGE_MODELS` 를 `train.py`·`cross_validate.py` **2곳** 갱신.
 - 통계 검증은 `src/eval/cross_validate.py`(5-fold, train/val/test 를 풀로 합쳐 재분할). fold 배정이 (라벨, seed)에만 의존 → 같은 라벨 안에서는 설정 간 paired 비교 성립, `label_fingerprint` 로 정렬 검증.
-  - CV 축: `--seed N`(tag `_sN`, 42 는 생략) · `--group-template`(tag `_gtpl`) · `--balance`(tag `_bal`, fold 내부 train 만 언더샘플링) · `--relabel-path-cmdi`(tag `_rlp`).
+  - CV 축: `--seed N`(tag `_sN`, 42 는 생략) · `--group-template`(tag `_gtpl`) · `--balance`(tag `_bal`, fold 내부 train 만 언더샘플링) · `--relabel-path-cmdi`(tag `_rlp`) · `--relabel-path-cmdi --original-folds`(tag `_rlpo`, fold 를 원 라벨로 배정해 원 라벨 실행과 짝 비교 가능).
   - **설계 선택용 CV 는 `--exclude-test`**(tag `_sealed`). 기본 동작은 test 까지 합치므로 선택에 쓰면 본 측정이 누수된다.
   - `srbh_4class --fields F1|F2|F3|F3M|F4|UC`(tag `_fF3` 등, F2 는 접미사 없음). ⚠️ 이 CV 는 `srbh_normal_strata.py` 산출 층 CSV 가 없으면 학습 전에 멈춘다(새 기기에서 먼저 실행).
   - `--save-probs` 는 fold 별 val·test softmax 를 풀 절대 인덱스와 함께 `cvprobs_{tag}.npz` 로 남긴다(X2·X7 의 입력). `charcnn_ee` 는 보조 헤드 확률을 `_aux.npz` 로 따로.
