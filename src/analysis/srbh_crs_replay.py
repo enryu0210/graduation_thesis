@@ -30,6 +30,7 @@ IMAGE = "srbh-crs-replay"
 CONTEXT = PROJECT_ROOT / "src/analysis/crs_replay"
 WORK = PROJECT_ROOT / "data/processed/crs_replay"
 RULES_CSV = PROJECT_ROOT / "docs/audit/crs330_rule_targets.csv"
+POSTHOC_CSV = PROJECT_ROOT / "docs/audit/x1_path_slash_labels.csv"
 RESULT_JSON = PROJECT_ROOT / "experiments/results/srbh_crs_replay.json"
 CELLS = [("shell", "path"), ("shell", "query"), ("shell", "body"), ("script", "path"), ("script", "body"),
          ("sql", "path"), ("sql", "query"), ("sql", "body")]
@@ -143,7 +144,8 @@ def replay() -> None:
 
 
 def families(nodes) -> frozenset:
-    return frozenset(name for name, members in FAMILIES.items() if members & set(nodes))
+    nodes = set(nodes)  # 제너레이터가 첫 묶음에서 소진되지 않게 먼저 모은다
+    return frozenset(name for name, members in FAMILIES.items() if members & nodes)
 
 
 def load(slash: str, run_pl: int, plan: pd.DataFrame) -> pd.DataFrame:
@@ -239,9 +241,33 @@ def analyze() -> None:
     print(json.dumps({k: v for k, v in result.items() if k != "cells"}, ensure_ascii=False, indent=1, default=float))
 
 
+def posthoc() -> None:
+    """사후 탐색(판정 아님): 재생으로 설명되지 않은 SQLi/Normal 갈림을 원본 전체에서 경로의 %2F 유무로 나눠 센다."""
+    raw = pd.read_csv(RAW_DIR / FILENAME, dtype=str, keep_default_na=False, encoding="utf-8")
+    places, combo = split_locations(raw), label_combo(raw, detect_label_columns(raw))
+    hits, path = pattern_hits(places), places["path"]
+    single = hits.sum(axis=1).eq(1)
+    slash = raw["request_http_request"].str.partition("?")[0].str.contains("%2f", case=False)
+    groups = {
+        "shell@path": hits["shell", "path"] & single, "sql@path": hits["sql", "path"] & single,
+        "script@path": hits["script", "path"] & single,
+        "traversal@path (no shell)": path.str.contains(r"\.\.[\\/]") & ~hits["shell", "path"],
+        # 네 패턴에 안 걸리는 요청에서도 같은 갈림이 보이는지 확인하려고 문장 부호만으로 넓게 잡은 묶음.
+        "special char@path": path.str.contains(r"[^\w\s./%~+-]"), "all rows": path.notna()}
+    rows = [{"group": name, "path_has_%2F": has_slash, "rows": len(sub), "SQLi_66": int(sub.str.contains("66").sum()),
+             "Normal_000": int(sub.str.contains("000").sum()), "Traversal_126": int(sub.str.contains("126").sum()),
+             "status_404": int(raw.loc[sub.index, "response_http_status_code"].eq("404").sum()),
+             "top_labels": "; ".join(f"{k}={v}" for k, v in sub.value_counts().head(5).items())}
+            for name, mask in groups.items() for has_slash in (False, True)
+            for sub in [combo[mask & slash.eq(has_slash)]]]
+    table = pd.DataFrame(rows)
+    table.to_csv(POSTHOC_CSV, index=False, encoding="utf-8", lineterminator="\n")
+    print(table.to_string())
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for step in ("static", "build", "replay", "analyze"):
+    for step in ("static", "build", "replay", "analyze", "posthoc"):
         parser.add_argument(f"--{step}", action="store_true")
     args = parser.parse_args()
     if args.static:
@@ -257,6 +283,8 @@ def main() -> None:
         replay()
     if args.analyze:
         analyze()
+    if args.posthoc:
+        posthoc()
 
 
 if __name__ == "__main__":

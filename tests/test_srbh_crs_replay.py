@@ -31,3 +31,8 @@ def test_moved_payload_stays_one_argument_and_keeps_double_encoding():
 def test_command_labels_share_one_family():
     assert families(["88"]) == families(["248"]) == {"CmdI"}
     assert families(["000", "272"]) == frozenset()
+
+
+def test_families_accept_a_generator():
+    # 제너레이터를 넘기면 첫 묶음(CmdI)만 채워지던 오류의 재발 방지
+    assert families(n for n in ["66", "242"]) == {"SQLi", "Code"}
