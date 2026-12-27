@@ -277,6 +277,14 @@ G6(docs/14 §8.14·§8.15)은 점수를 새로 만들지 않고 아래 문헌의
 | Jiang, Kim, Guan, Gupta. *To Trust Or Not To Trust A Classifier.* **NeurIPS 2018** (arXiv:1805.11783) | Trust Score = 예측 외 클래스 최근접 / 예측 클래스 최근접(`trust`) | G6 점수 정의 · 오답 탐지 해석 |
 | Jaeger, Lüth, Klein, Bungert. *A Call to Reflect on Evaluation Practices for Failure Detection in Image Classification.* **ICLR 2023** (arXiv:2211.15259) | 오분류 탐지에서는 MSP 가 대부분의 OOD 점수보다 강하다 | **G6 음성 결과의 선행 근거**(§8.15 해석) |
 
+### 1.8.1 SR-BH 라벨 오류 선행 연구 (2026-12-27) — ⚠️ PDF 미확보, 대조 결과는 `docs/paper_write/PRIOR_WORK_OVERLAP_2026-12-27.md`
+
+| 서지 | 쓰임 | 확인 수준 |
+|---|---|---|
+| Bitussi, Doriguzzi-Corin. *X-WAD.* arXiv:2608.27172, iAIMS 2026 | 우리 Normal 보정 8,711행을 모두 포함하는 선행 재라벨 → 필수 인용 | 본문·코드·행 목록 |
+| Abotsi 외. *SC-SecMHAD.* SSRN 7321283 (*Computer Networks* 투고) | Normal 서명 필터, OS 명령 22,746건 전부 경로 | 코드·분할 목록. 논문 본문 미열람 |
+| Cujbă, Chiru, Bica, Tiţă. *An Adaptive Rule-Based Engine for Application-Layer Security.* Applied Sciences 16(11):5220, 2026. doi:10.3390/app16115220 | SR-BH 의 SQLi 라벨 오류를 먼저 지적 → 필수 인용 | §7.7 발췌 |
+
 ### 1.9 문헌 비교 그림에 쓴 "유사 연구 최고 수치"의 출처 (2026-10-11) — 원문 표에서 직접 읽은 값
 
 교수 기준("가장 좋은 유사 연구 대비 정확도–속도 그래프에서 위")을 적용하려고 유사 연구가 **보고한 최고 수치**를 원문 표에서 다시 읽었다(요약·2차 인용이 아니라 본문 표).
