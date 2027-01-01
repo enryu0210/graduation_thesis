@@ -6,7 +6,8 @@ SR-BH 원 라벨은 쿼리의 셸 명령만 CmdI 로 적고 경로의 셸 명령
 규칙·판정 기준은 docs/paper_revision/03_prereg_v2.md §X3 에 학습 전에 고정했다.
 
   --count   : (모델 없음) 짝 수와 이동본이 조건을 지키는지 확인
-  --analyze : fold 가중치로 원본·이동본을 채점하고 판정(GPU 권장)
+  --analyze [--seed N] : fold 가중치로 원본·이동본을 채점하고 판정(GPU 권장)
+  --summary : 시드 42·43·44 의 판정을 합쳐 '반복되는가'를 판정(§X3-R, 모델 없음)
 """
 from __future__ import annotations
 
@@ -34,10 +35,20 @@ TAGS = {("charcnn", "original"): "srbh_4class_charcnn_raw_sealed_ckpt",
         ("charcnn", "corrected"): "srbh_4class_charcnn_raw_rlpo_sealed_ckpt",
         ("distilbert", "original"): "srbh_4class_distilbert_raw_lr2e-05_sealed_ckpt",
         ("distilbert", "corrected"): "srbh_4class_distilbert_raw_lr2e-05_rlpo_sealed_ckpt"}
+SEEDS = (42, 43, 44)   # 42 는 이미 본 결과라 '반복됨'은 43·44 로만 판정한다(§X3-R)
 FORMS = ("slash", "encoded")
 N_CONTROL, SEED = 3000, 42
 CMDI = "CommandInjection"
 MIN_GAP, MIN_BERT_GAP, STABLE = 0.20, 0.05, 0.05
+
+
+def seed_tags(seed: int) -> dict:
+    """시드별 가중치 폴더 이름. cross_validate 와 같은 규칙(42 는 접미사 생략)이라야 학습 결과를 찾는다."""
+    return {key: tag if seed == 42 else tag.replace("_ckpt", f"_s{seed}_ckpt") for key, tag in TAGS.items()}
+
+
+def seed_output(seed: int) -> Path:
+    return OUTPUT if seed == 42 else OUTPUT.with_name(f"{OUTPUT.stem}_s{seed}.json")
 
 
 def query_to_path(uri: str, index: int, form: str) -> str:
@@ -179,7 +190,25 @@ def verdict(rates: dict) -> dict:
     return {"J1_label_causes_flip": j1, "J2_bert_flips_more": j2, "J3_corrected_stable": j3}
 
 
-def analyze() -> dict:
+def summarize(by_seed: dict[int, dict]) -> dict:
+    """시드별 결과를 합친다. 시드끼리 같은 요청을 나눠 쓰므로 15개 fold 를 독립으로 보고 검정하지 않는다."""
+    new = [s for s in SEEDS if s != 42]
+    repeat = {}
+    for rule in next(iter(by_seed.values()))["verdict"]:
+        repeat[rule] = {}
+        for cell in by_seed[42]["verdict"][rule]:
+            passed = {s: by_seed[s]["verdict"][rule][cell]["pass"] for s in SEEDS}
+            hits = sum(passed[s] for s in new)
+            repeat[rule][cell] = {"pass_by_seed": passed,
+                                  "verdict": ("not_repeated", "seed_dependent", "repeated")[hits]}
+    rates = {}
+    for cell in by_seed[42]["q2p"]:
+        values = [by_seed[s]["q2p"][cell]["rate"] for s in SEEDS]
+        rates[cell] = {"by_seed": values, "mean": float(np.mean(values)), "min": min(values), "max": max(values)}
+    return {"seeds": list(SEEDS), "repeat": repeat, "flip_rate": rates}
+
+
+def analyze(seed: int = 42) -> dict:
     import torch
 
     texts, y, classes = CV.load_text_pool("srbh_4class", "raw", exclude_test=True)
@@ -188,7 +217,7 @@ def analyze() -> dict:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     fold = np.zeros(len(y), int)
     preds = {}
-    for (model, label), tag in TAGS.items():
+    for (model, label), tag in seed_tags(seed).items():
         for k in range(1, 6):
             test_idx = np.asarray(torch.load(CKPT_DIR / tag / f"fold{k}.pt", map_location="cpu",
                                              weights_only=False)["test_idx"])
@@ -209,7 +238,7 @@ def analyze() -> dict:
     c, normal, n = classes.index(CMDI), classes.index("Normal"), len(classes)
     rates = {(m, lab, f): flip_rates(*preds[m, lab, f"q2p_{f}"], fold[pairs[f"q2p_{f}"][0]], c, n)
              for (m, lab) in TAGS for f in FORMS}
-    result = {"classes": classes, "pairs": check_pairs(texts, pairs), "verdict": verdict(rates),
+    result = {"seed": seed, "classes": classes, "pairs": check_pairs(texts, pairs), "verdict": verdict(rates),
               "q2p": {"/".join(k): v for k, v in rates.items()}, "p2q": {}, "control": {}}
     p2q_labels = labels[pairs["p2q"][0]]
     for (m, lab) in TAGS:
@@ -221,7 +250,7 @@ def analyze() -> dict:
             for src in ("SQLInjection", "Normal")}
         for name in (f"control_q2p_{FORMS[0]}", f"control_q2p_{FORMS[1]}", "control_p2q"):
             result["control"][f"{m}/{lab}/{name}"] = flip_rates(*preds[m, lab, name], fold[pairs[name][0]], normal, n)
-    OUTPUT.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    seed_output(seed).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return result
 
 
@@ -230,15 +259,22 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--count", action="store_true")
     group.add_argument("--analyze", action="store_true")
+    group.add_argument("--summary", action="store_true")
+    parser.add_argument("--seed", type=int, default=42, choices=SEEDS)
     args = parser.parse_args()
-    if args.count:
+    if args.summary:
+        out = summarize({s: json.loads(seed_output(s).read_text(encoding="utf-8")) for s in SEEDS})
+        OUTPUT.with_name(f"{OUTPUT.stem}_seeds.json").write_text(
+            json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+    elif args.count:
         texts, y, classes = CV.load_text_pool("srbh_4class", "raw", exclude_test=True)
         pairs = build_pairs(texts, np.asarray(classes)[y])
         print(json.dumps(check_pairs(texts, pairs), ensure_ascii=False, indent=1))
         for name, (idx, moved) in pairs.items():
             print(name, "|", texts[idx[0]][:130].replace("\n", "\\n"), "=>", moved[0][:130].replace("\n", "\\n"))
     else:
-        result = analyze()
+        result = analyze(args.seed)
         print(json.dumps(result["verdict"], ensure_ascii=False, indent=1))
 
 

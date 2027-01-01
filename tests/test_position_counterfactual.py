@@ -62,3 +62,15 @@ def test_fold_predict_returns_rows_in_input_order(tmp_path, monkeypatch):
     expected = P.CV.encode_byte_matrix_int16(texts, 48 * 48)[:, 0] % 4
     pred = P.fold_predict("t", "charcnn", 1, texts, torch.device("cpu"))[0]
     assert len(set(expected.tolist())) == 4 and np.array_equal(pred, expected)
+
+
+def test_seed_repeat_is_judged_on_new_seeds_only():
+    """이미 본 seed 42 가 통과했다는 이유로 '반복됨'이 되면 안 된다."""
+    from src.eval.position_counterfactual import seed_tags, summarize
+
+    def result(ok, rate):
+        return {"verdict": {"J1": {"a": {"pass": ok}}}, "q2p": {"a": {"rate": rate}}}
+    out = summarize({42: result(True, 0.6), 43: result(True, 0.5), 44: result(False, 0.1)})
+    assert out["repeat"]["J1"]["a"]["verdict"] == "seed_dependent"
+    assert abs(out["flip_rate"]["a"]["mean"] - 0.4) < 1e-9
+    assert seed_tags(43)["charcnn", "corrected"] == "srbh_4class_charcnn_raw_rlpo_sealed_s43_ckpt"
